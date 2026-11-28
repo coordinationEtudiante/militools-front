@@ -6,57 +6,62 @@
         serverSelection === t('custom-server') || helperVisible,
     }"
   >
-    <Message v-if="helperVisible" severity="info">
-      {{ t('server-selection.helper') }}
-    </Message>
-    <InputGroup>
-      <Select
+    <UAlert
+      v-if="helperVisible"
+      color="info"
+      variant="subtle"
+      :description="t('server-selection.helper')"
+    />
+    <div class="flex gap-2">
+      <USelect
         v-model="serverSelection"
-        :options="serverOptions"
+        :items="serverOptions"
         :placeholder="t('server-selection.placeholder')"
         :disabled="disabled"
-        fluid
+        class="flex-1"
       />
-      <InputGroupAddon>
-        <Button severity="info" @click="toggle" :disabled="disabled">
-          <Info class="h-4 w-4" />
-        </Button>
-      </InputGroupAddon>
-    </InputGroup>
-    <FloatLabel variant="on" v-if="serverSelection === t('custom-server')">
-      <IconField>
-        <InputIcon>
+      <UButton
+        color="info"
+        variant="subtle"
+        :disabled="disabled"
+        aria-label="Afficher l'aide de sélection du serveur"
+        @click="toggle"
+      >
+        <Info class="h-4 w-4" />
+      </UButton>
+    </div>
+    <div v-if="serverSelection === t('custom-server')" class="flex flex-col gap-1">
+      <label for="custom-server" class="text-sm font-medium text-gray-700">
+        {{ t('input.custom-server') }}
+      </label>
+      <UInput
+        id="custom-server"
+        v-model="customServer"
+        :placeholder="t('custom-server.placeholder')"
+        :color="customServerError ? 'error' : undefined"
+        :highlight="customServerError"
+        :disabled="disabled"
+      >
+        <template #leading>
           <Cloud class="h-4 w-4" />
-        </InputIcon>
-        <InputText
-          v-model="customServer"
-          :placeholder="t('custom-server.placeholder')"
-          :invalid="customServerError"
-          id="custom-server"
-          fluid
-          :disabled="disabled"
-        />
-      </IconField>
-      <label for="custom-server">{{ t('input.custom-server') }}</label>
-    </FloatLabel>
+        </template>
+      </UInput>
+    </div>
 
-    <Message v-if="customServerError" severity="error">
-      {{ t('custom-server.error-format') }}
-    </Message>
+    <UAlert
+      v-if="customServerError"
+      color="error"
+      variant="subtle"
+      :description="t('custom-server.error-format')"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import {
-  FloatLabel,
-  IconField,
-  InputGroup,
-  InputGroupAddon,
-  InputIcon,
-  InputText,
-  Message,
-  Select,
-} from 'primevue'
+import UAlert from '@nuxt/ui/components/Alert.vue'
+import UButton from '@nuxt/ui/components/Button.vue'
+import UInput from '@nuxt/ui/components/Input.vue'
+import USelect from '@nuxt/ui/components/Select.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Cloud, Info } from '@lucide/vue'
@@ -117,20 +122,3 @@ watch(
   { immediate: true },
 )
 </script>
-
-<style lang="postcss" scoped>
-.server-selection {
-  &.active {
-    padding: var(--gap);
-    max-width: 100%;
-    border-radius: var(--p-inputtext-border-radius);
-    border: 1px solid var(--p-inputtext-border-color);
-  }
-
-  .server-selection-helper {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap);
-  }
-}
-</style>

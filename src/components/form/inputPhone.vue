@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Phone } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
-import { FloatLabel, IconField, InputIcon, InputText } from 'primevue'
+import UInput from '@nuxt/ui/components/Input.vue'
 import { computed, nextTick, ref, watch, type CSSProperties } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { clearPhone } from '@/tools/phone.utils'
@@ -29,8 +29,6 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-
-const mask = { mask: '+99 9 99 99 99 99', slotChar: ' ' }
 
 const rootEl = ref<HTMLElement | null>(null)
 const panelRef = ref<HTMLElement | null>(null)
@@ -114,8 +112,8 @@ function placeCaret() {
   })
 }
 
-function onInput(event: Event) {
-  const raw = digits((event.target as HTMLInputElement).value)
+function onInput(value: string | number) {
+  const raw = digits(String(value))
   open.value = true
   activeIndex.value = -1
   let query = raw
@@ -191,27 +189,26 @@ watch(filteredSuggestions, (list) => {
 
 <template>
   <div ref="rootEl" @keydown.capture="onKeydown">
-    <FloatLabel variant="on">
-      <IconField>
-        <InputIcon>
+    <div class="flex flex-col gap-1">
+      <label for="phone" class="text-sm font-medium text-gray-700">{{ t('input.phone') }}</label>
+      <UInput
+        id="phone"
+        v-model="phone"
+        type="tel"
+        inputmode="numeric"
+        :disabled="props.disabled"
+        :color="props.invalid ? 'error' : undefined"
+        :highlight="props.invalid"
+        :tabindex="props.tabindex"
+        @focus="onFocus"
+        @update:model-value="onInput"
+        @blur="onBlur"
+      >
+        <template #leading>
           <Phone :size="15" />
-        </InputIcon>
-        <InputText
-          type="tel"
-          v-model="phone"
-          v-mask="mask"
-          inputmode="numeric"
-          :disabled="props.disabled"
-          :invalid="props.invalid"
-          :tabindex="props.tabindex"
-          fluid
-          @focus="onFocus"
-          @input="onInput"
-          @blur="onBlur"
-        />
-      </IconField>
-      <label for="phone">{{ t('input.phone') }}</label>
-    </FloatLabel>
+        </template>
+      </UInput>
+    </div>
 
     <Teleport to="body">
       <div

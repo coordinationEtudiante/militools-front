@@ -5,6 +5,7 @@ import Mask from 'primevue/mask'
 import ToastService from 'primevue/toastservice'
 import { createApp } from 'vue'
 import { createI18n } from 'vue-i18n'
+import ui from '@nuxt/ui/vue-plugin'
 import enMessages from '../locales/en.json'
 import frMessages from '../locales/fr.json'
 import App from './App.vue'
@@ -47,6 +48,7 @@ app.directive('tooltip', Tooltip)
 app.use(createPinia())
 app.use(router)
 app.use(i18n)
+app.use(ui)
 app.use(ToastService)
 
 app.mount('#app')

@@ -1,156 +1,149 @@
 <script setup lang="ts">
+import { AtSign, CircleUserRound } from '@lucide/vue'
+import UAlert from '@nuxt/ui/components/Alert.vue'
+import UContainer from '@nuxt/ui/components/Container.vue'
+import UButton from '@nuxt/ui/components/Button.vue'
+import UCard from '@nuxt/ui/components/Card.vue'
+import UForm from '@nuxt/ui/components/Form.vue'
+import UFormField from '@nuxt/ui/components/FormField.vue'
+import UInput from '@nuxt/ui/components/Input.vue'
+import { computed, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { register } from '@/cloud-functions/auth/register'
 import InputPassword from '@/components/form/InputPassword.vue'
 import InputPhone from '@/components/form/inputPhone.vue'
 import ServerSelection from '@/components/form/ServerSelection.vue'
 import { router } from '@/router'
 import { clearPhone } from '@/tools/phone.utils'
-import { CircleUserRound, AtSign } from '@lucide/vue'
-import { Button, FloatLabel, IconField, InputIcon, InputText, Message } from 'primevue'
-import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
+import { check, email, minLength, object, pipe, string } from 'valibot'
 
 const { t } = useI18n()
 
-const firstName = ref('')
-const phone = ref('')
-const email = ref('')
-const password = ref('')
-const selection = ref('')
+const schema = object({
+  firstName: pipe(
+    string(),
+    check((value: string) => value.trim().length > 0, t('validation.required')),
+  ),
+  email: pipe(
+    string(),
+    check((value: string) => value.trim().length > 0, t('validation.required')),
+    email(t('validation.email')),
+  ),
+  phone: pipe(
+    string(),
+    check((value: string) => /^\+33[67]\d{8}$/.test(clearPhone(value)), t('validation.phone')),
+  ),
+  password: pipe(
+    string(),
+    check((value: string) => value.trim().length > 0, t('validation.required')),
+    minLength(5, t('validation.minPasswordLenght')),
+  ),
+})
 
-const submitted = ref(false)
+type RegisterForm = {
+  firstName: string
+  phone: string
+  email: string
+  password: string
+}
+
+const state = reactive<RegisterForm>({
+  firstName: '',
+  phone: '',
+  email: '',
+  password: '',
+})
+const selection = ref('')
 const creating = ref(false)
 const errored = ref<false | number>(false)
-const created = ref(false)
 
-const phoneError = computed(() => {
-  if (submitted.value && phone.value.trim() === '') return true
-  if (submitted.value && !/^\+33[67]\d{8}$/.test(clearPhone(phone.value))) return true
-  return false
-})
+const hasError = computed(() => errored.value !== false)
 
-const emailError = computed(() => {
-  const emailPattern =
-    /(?:[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*|"(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21\x23-\x5b\x5d-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])*")@(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?|\[(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?|[a-z0-9-]*[a-z0-9]:(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21-\x5a\x53-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])+)\])/
-  if (submitted.value && email.value.trim() === '') {
-    return true
-  }
-  if (submitted.value && !emailPattern.test(email.value)) {
-    return true
-  }
-  return false
-})
-
-async function createAccount() {
-  submitted.value = true
-  created.value = false
-
-  if (
-    firstName.value.trim() === '' ||
-    email.value.trim() === '' ||
-    phoneError.value ||
-    password.value.trim() === ''
-  ) {
-    return
-  }
-
+async function createAccount(event: SubmitEvent & { data: RegisterForm }) {
   errored.value = false
   creating.value = true
 
   try {
     const result = register(
       {
-        phone: clearPhone(phone.value),
-        password: password.value,
-        name: firstName.value,
-        email: email.value,
+        phone: clearPhone(event.data.phone),
+        password: event.data.password,
+        name: event.data.firstName,
+        email: event.data.email,
       },
       false,
     )
 
     await result.doFetch()
     errored.value = result.errorCode.value ?? false
-    created.value = errored.value === false
   } finally {
     creating.value = false
   }
 
-  if (created.value) {
+  if (!hasError.value) {
     router.replace('/auth/login')
   }
 }
 </script>
 
 <template>
-  <div
-    class="relative m-auto flex max-h-fit max-w-fit flex-col gap-2 overflow-scroll rounded-3xl border border-gray-300 bg-white p-6 sm:p-10"
-  >
-    <h1
-      class="mt-2 text-4xl font-semibold tracking-tight text-pretty text-gray-900 sm:text-5xl lg:text-balance"
-    >
-      {{ t('login.create-account.title') }}
-    </h1>
-    <p class="mt-6 text-lg/8 text-gray-700">{{ t('login.create-account.subtitle') }}</p>
+  <UContainer>
+    <UCard class="w-full">
+      <template #header>
+        <h1
+          class="mt-2 text-4xl font-semibold tracking-tight text-pretty text-gray-900 sm:text-5xl lg:text-balance"
+        >
+          {{ t('login.create-account.title') }}
+        </h1>
+        <p class="mt-6 text-lg/8 text-gray-700">{{ t('login.create-account.subtitle') }}</p>
+      </template>
+      <UForm :schema="schema" :state="state" class="flex flex-col gap-4" @submit="createAccount">
+        <UFormField name="firstName" :label="t('input.firstName')" required>
+          <UInput v-model="state.firstName" autocomplete="given-name" class="w-full">
+            <template #leading>
+              <CircleUserRound :size="16" />
+            </template>
+          </UInput>
+        </UFormField>
 
-    <FloatLabel variant="on">
-      <IconField>
-        <InputIcon>
-          <CircleUserRound :size="15" />
-        </InputIcon>
-        <InputText
-          id="firstName"
-          v-model="firstName"
-          :invalid="submitted && firstName.trim() === ''"
-          :disabled="creating"
-          fluid
+        <UFormField name="email" :label="t('input.email')" required>
+          <UInput v-model="state.email" type="email" autocomplete="email" class="w-full">
+            <template #leading>
+              <AtSign :size="16" />
+            </template>
+          </UInput>
+        </UFormField>
+
+        <UFormField name="phone">
+          <InputPhone v-model:phone="state.phone" :disabled="creating" />
+        </UFormField>
+
+        <UFormField name="password">
+          <InputPassword v-model:password="state.password" :disabled="creating" :invalid="false" />
+        </UFormField>
+
+        <ServerSelection v-model="selection" :disabled="creating" />
+
+        <UAlert
+          v-if="hasError && errored === 409"
+          color="error"
+          variant="subtle"
+          :description="t('error.duplicate-user')"
         />
-      </IconField>
-      <label for="firstName">{{ t('input.firstName') }}</label>
-    </FloatLabel>
+        <UAlert
+          v-else-if="hasError"
+          color="error"
+          variant="subtle"
+          :description="t('error.server-error', { code: errored })"
+        />
 
-    <FloatLabel variant="on">
-      <IconField>
-        <InputIcon>
-          <AtSign :size="15" />
-        </InputIcon>
-        <InputText id="email" v-model="email" :invalid="emailError" :disabled="creating" fluid />
-      </IconField>
-      <label for="email">{{ t('input.email') }}</label>
-    </FloatLabel>
-
-    <InputPhone
-      v-model:phone="phone"
-      :disabled="creating"
-      :invalid="phoneError"
-    />
-    <InputPassword
-      v-model:password="password"
-      :disabled="creating"
-      :invalid="submitted && password.trim() === ''"
-    />
-
-    <ServerSelection v-model="selection" :disabled="creating" />
-
-    <div class="gap-spacer" />
-    <div class="gap-spacer" />
-
-    <Message v-if="errored !== false && errored == 409" severity="error">
-      {{ t('error.duplicate-user') }}
-    </Message>
-    <Message v-else-if="errored !== false" severity="error">
-      {{ t('error.server-error', { code: errored }) }}
-    </Message>
-    <Button
-      type="button"
-      :label="t('button.create-account')"
-      :loading="creating"
-      @click="createAccount"
-    />
-    <Button variant="outlined" :link="false" :disabled="creating">
-      <RouterLink to="/auth/login" class="w-full">
-        {{ t('button.allready-an-account') }}
-      </RouterLink>
-    </Button>
-  </div>
+        <UButton type="submit" :loading="creating" block>
+          {{ t('button.create-account') }}
+        </UButton>
+        <UButton to="/auth/login" color="neutral" variant="outline" :disabled="creating" block>
+          {{ t('button.allready-an-account') }}
+        </UButton>
+      </UForm>
+    </UCard>
+  </UContainer>
 </template>
