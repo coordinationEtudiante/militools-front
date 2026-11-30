@@ -46,7 +46,7 @@ const isCreatesPerm = getPerms(
   ],
   false,
 )
-const isCreatePerm = getPerm(':area/contact/create', false)
+const isCreatePerm = computed(() => getPerm(':area/contact/create', false))
 const isExportPerm = getPerm(':area/contact/exportCSV', false)
 const isDeletePerm = getPerm(':area/contact/delete', false)
 

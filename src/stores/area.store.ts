@@ -126,50 +126,57 @@ export const useAreaStore = defineStore('area', () => {
   }
 
   async function hydrate(force = false) {
-    if (hasCompleteSession(storeSession.value)) {
-      let nextSession = storeSession.value
-      let nextSelectedArea = nextSession.areas.find((area) => area.id === nextSession.selectedArea)
-
-      // force = true also refreshes the joined areas list.
-      if (force) {
-        const areaRequest = fetchAreas()
-        await areaRequest.loadingPromise.value
-        const fetchedAreas = areaRequest.data.value ?? []
-        if (fetchedAreas.length) {
-          nextSession = { ...nextSession, areas: fetchedAreas }
-          nextSelectedArea = nextSession.areas.find((area) => area.id === nextSession.selectedArea)
-        }
-      }
-
-      const areaId = nextSelectedArea?.id ?? nextSession.areas.at(0)!.id
-      if (!nextSelectedArea) {
-        nextSession = { ...nextSession, selectedArea: areaId, fields: [], validator: [] }
-      }
-
-      // Always re-fetch the fields AND their validators: the localStorage
-      // session may be stale (fields/validators are edited server-side).
-      const fieldsResult = await loadFields(areaId)
-
-      if (!fieldsResult) {
-        return null
-      }
-
-      storeSession.value = {
-        ...nextSession,
-        fields: fieldsResult.fetchedFields,
-        validator: fieldsResult.validator,
-      }
-      errored.value = false
-
-      return storeSession.value
-    }
-
     if (hydratePromise.value) {
       return hydratePromise.value
     }
 
     loading.value = true
-    hydratePromise.value = buildSession().finally(() => {
+    const promise = (async () => {
+      if (hasCompleteSession(storeSession.value)) {
+        let nextSession = storeSession.value
+        let nextSelectedArea = nextSession.areas.find(
+          (area) => area.id === nextSession.selectedArea,
+        )
+
+        // force = true also refreshes the joined areas list.
+        if (force) {
+          const areaRequest = fetchAreas()
+          await areaRequest.loadingPromise.value
+          const fetchedAreas = areaRequest.data.value ?? []
+          if (fetchedAreas.length) {
+            nextSession = { ...nextSession, areas: fetchedAreas }
+            nextSelectedArea = nextSession.areas.find(
+              (area) => area.id === nextSession.selectedArea,
+            )
+          }
+        }
+
+        const areaId = nextSelectedArea?.id ?? nextSession.areas.at(0)!.id
+        if (!nextSelectedArea) {
+          nextSession = { ...nextSession, selectedArea: areaId, fields: [], validator: [] }
+        }
+
+        // Always re-fetch the fields AND their validators: the localStorage
+        // session may be stale (fields/validators are edited server-side).
+        const fieldsResult = await loadFields(areaId)
+
+        if (!fieldsResult) {
+          return null
+        }
+
+        storeSession.value = {
+          ...nextSession,
+          fields: fieldsResult.fetchedFields,
+          validator: fieldsResult.validator,
+        }
+        errored.value = false
+
+        return storeSession.value
+      }
+
+      return buildSession()
+    })()
+    hydratePromise.value = promise.finally(() => {
       loading.value = false
       hydratePromise.value = null
     })

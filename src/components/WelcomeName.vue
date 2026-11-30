@@ -8,9 +8,9 @@ import { useUserStore } from '@/stores/user.store'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-const { user } = useUserStore()
+const userStore = useUserStore()
 
-const name = computed(() => user.name)
+const name = computed(() => (userStore.connected ? userStore.user.name : ''))
 
 const { t } = useI18n()
 

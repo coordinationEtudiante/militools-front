@@ -53,8 +53,8 @@ async function loginUser() {
     errored.value = result.errorCode.value ?? 200
     if (errored.value == 200 && result.data.value !== undefined) {
       const { token, ...user } = result.data.value
-      userStore.login(user, token)
-      router.push('/user/')
+      await userStore.login(user, token)
+      await router.push('/user/')
     }
   } finally {
     submitted.value = false

@@ -73,7 +73,7 @@ export async function fetchRequest<T = unknown>(
         // keep the default statusText when the body is not JSON
       }
 
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 401) {
         const userStore = useUserStore()
         userStore.clearSession()
         if (router.currentRoute.value.path !== '/auth/login') {

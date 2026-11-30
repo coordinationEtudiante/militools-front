@@ -42,6 +42,8 @@ router.beforeEach(async (to) => {
   }
 
   if (to.path.startsWith('/user') && userStore.connected) {
-    useAreaStore()
+    const areaStore = useAreaStore()
+    if (areaStore.loading) await areaStore.hydrate()
+    if (!areaStore.areas.length) return '/area/no-joined'
   }
 })

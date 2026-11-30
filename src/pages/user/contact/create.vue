@@ -20,14 +20,8 @@ const { t } = useI18n()
 const toast = useToast()
 
 const area = useAreaStore()
-const { getPerms } = usePermStore()
-
-getPerms([
-  ':area/contact/creates',
-  ':area/contact/edits',
-  ':area/contact/getContactFields',
-  ':area/contact/getDuplicate',
-])
+const { getPerm } = usePermStore()
+const canCreateMultiple = computed(() => getPerm(':area/contact/creates', false))
 
 useEventListener(document, 'keydown', (e: KeyboardEvent) => {
   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
@@ -289,11 +283,20 @@ watch(
           {{ t('contact.edit.message') }}
         </Message>
         <SplitButton
+          v-if="canCreateMultiple"
           :label="creationLabel === 'one' ? t('create-contact') : t('create-contacts')"
           @click="createContactFn"
           :model="buttonItems"
           :disabled="isCreateButtonDisabled || isLoading"
         />
+        <Button
+          v-else
+          severity="contrast"
+          :disabled="isCreateButtonDisabled || isLoading"
+          @click="createContactFn"
+        >
+          {{ t('create-contact') }}
+        </Button>
       </div>
 
       <Divider class="order-1" align="left" type="solid">
